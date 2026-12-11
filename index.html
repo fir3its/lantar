@@ -282,13 +282,18 @@
     86%, 100% { transform: translateX(130%); }
   }
   @media (prefers-reduced-motion: reduce) { .day.free::after { animation: none; } }
-  /* Hány játékosnak nem jó a nap: 1 = narancs, 2 = vörös, 3 = sötétvörös, 4 vagy több = fekete */
-  .day.l1 { background: #f08a1c; border-color: #ffb866; color: #170d02; }
-  .day.l2 { background: #c8182f; border-color: #f0596d; color: #fff; }
-  .day.l3 { background: #6b0a1a; border-color: #a52a3c; color: #fff; }
-  .day.l4 { background: #000; border-color: #4a1420; color: #aab3c4; }
-  .day.l1 .tag { color: rgba(23, 13, 2, 0.72); }
-  .day.l2 .tag, .day.l3 .tag { color: rgba(255, 255, 255, 0.78); }
+  /* Hány játékosnak nem jó a nap – nyolclépcsős skála a zöldtől a feketéig:
+     0 = zöld (mindenkinek jó), 1 = sárgászöld, 2 = olajzöld, 3 = narancs, 4 = vörösnarancs,
+     5 = vörös, 6 = sötétvörös, 7 vagy több = fekete. 1–2 hiányzónál a nap még zöldes. */
+  .day.l1 { background: #6fbf3a; border-color: #a5e07a; color: #0d1a05; }
+  .day.l2 { background: #b5b82e; border-color: #dcdf6c; color: #17170a; }
+  .day.l3 { background: #f08a1c; border-color: #ffb866; color: #170d02; }
+  .day.l4 { background: #e2551d; border-color: #ff8a5c; color: #1a0803; }
+  .day.l5 { background: #c8182f; border-color: #f0596d; color: #fff; }
+  .day.l6 { background: #6b0a1a; border-color: #a52a3c; color: #fff; }
+  .day.l7 { background: #000; border-color: #4a1420; color: #aab3c4; }
+  .day.l1 .tag, .day.l2 .tag, .day.l3 .tag, .day.l4 .tag { color: rgba(15, 12, 4, 0.74); }
+  .day.l5 .tag, .day.l6 .tag { color: rgba(255, 255, 255, 0.78); }
   /* A saját jelölés fehér keretet kap, mert az mindhárom színen látszik */
   .day.mine {
     transform: translateY(2px);
@@ -297,7 +302,7 @@
   }
   .day.mine .num::after { content: " ✕"; font-weight: 700; }
   .day.today .num { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
-  .day.today:not(.l1, .l2, .l3, .l4) .num { color: var(--accent); text-shadow: 0 0 8px color-mix(in srgb, var(--accent) 60%, transparent); }
+  .day.today:not(.l1, .l2, .l3, .l4, .l5, .l6, .l7) .num { color: var(--accent); text-shadow: 0 0 8px color-mix(in srgb, var(--accent) 60%, transparent); }
   .day:disabled { opacity: 0.3; cursor: default; }
   /* Nem választható hétköznap (hétfő–csütörtök): lapos, halvány körvonal, nem billentyű */
   .day.off { opacity: 0.32; background: none; box-shadow: none; }
@@ -351,10 +356,13 @@
   .legend .scale span { gap: 4px; font-family: var(--mono); }
   .sw { width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--line); background: var(--cell); }
   .sw.mine { border-color: #fff; box-shadow: inset 0 0 0 1px #fff, 0 0 8px rgba(255, 255, 255, 0.35); }
-  .sw.l1 { background: #f08a1c; border-color: #ffb866; }
-  .sw.l2 { background: #c8182f; border-color: #f0596d; }
-  .sw.l3 { background: #6b0a1a; border-color: #a52a3c; }
-  .sw.l4 { background: #000; border-color: #4a1420; }
+  .sw.l1 { background: #6fbf3a; border-color: #a5e07a; }
+  .sw.l2 { background: #b5b82e; border-color: #dcdf6c; }
+  .sw.l3 { background: #f08a1c; border-color: #ffb866; }
+  .sw.l4 { background: #e2551d; border-color: #ff8a5c; }
+  .sw.l5 { background: #c8182f; border-color: #f0596d; }
+  .sw.l6 { background: #6b0a1a; border-color: #a52a3c; }
+  .sw.l7 { background: #000; border-color: #4a1420; }
   .sw.free {
     background:
       linear-gradient(155deg, rgba(255, 255, 255, 0.4) 0%, rgba(0, 0, 0, 0.2) 55%, rgba(255, 255, 255, 0.18) 100%),
@@ -800,12 +808,17 @@
     touch-action: manipulation;
     overflow: hidden;
   }
-  /* Hány játékosnak nem jó: 0 zöld, 1 sárga, 2 világospiros, 3 sötétvörös, 4+ szürke */
+  /* Hány játékosnak nem jó – nyolclépcsős skála a zöldtől a feketéig, a 64 színű EGA-palettából:
+     0 zöld, 1 sárgászöld, 2 olajsárga, 3 narancs, 4 vörösnarancs, 5 vörös, 6 sötétvörös, 7+ fekete.
+     1–2 hiányzónál a nap még zöldes. */
   .day.free { --c-bg: #00AA00; --c-fg: #000000; --c-bd: #00AA00; }
-  .day.l1 { --c-bg: #FFFF55; --c-fg: #000000; --c-bd: #FFFF55; }
-  .day.l2 { --c-bg: #FF5555; --c-fg: #000000; --c-bd: #FF5555; }
-  .day.l3 { --c-bg: #AA0000; --c-fg: #FFFFFF; --c-bd: #AA0000; }
-  .day.l4 { --c-bg: #555555; --c-fg: #FFFFFF; --c-bd: #555555; }
+  .day.l1 { --c-bg: #55AA00; --c-fg: #000000; --c-bd: #55AA00; }
+  .day.l2 { --c-bg: #AAAA00; --c-fg: #000000; --c-bd: #AAAA00; }
+  .day.l3 { --c-bg: #FFAA00; --c-fg: #000000; --c-bd: #FFAA00; }
+  .day.l4 { --c-bg: #FF5500; --c-fg: #000000; --c-bd: #FF5500; }
+  .day.l5 { --c-bg: #AA0000; --c-fg: #FFFFFF; --c-bd: #AA0000; }
+  .day.l6 { --c-bg: #550000; --c-fg: #FFFFFF; --c-bd: #550000; }
+  .day.l7 { --c-bg: #000000; --c-fg: #AAAAAA; --c-bd: #555555; }
   .day.party { --c-bg: #AA00AA; --c-fg: #FFFFFF; --c-bd: #FF55FF; }
   .day.party .num::before { content: "★"; }
   .day.mine { --c-bd: #FFFFFF; box-shadow: inset 0 0 0 2px #000000; }
@@ -835,11 +848,14 @@
   .legend .scale span { gap: 4px; }
   .sw { width: 20px; height: 20px; border: 3px solid var(--ink); }
   .sw.free { background: #00AA00; border-color: #00AA00; }
-  .sw.l1 { background: #FFFF55; border-color: #FFFF55; }
-  .sw.l2 { background: #FF5555; border-color: #FF5555; }
-  .sw.l3 { background: #AA0000; border-color: #AA0000; }
-  .sw.l4 { background: #555555; border-color: #555555; }
-  .sw.mine { background: #FFFF55; border-color: #FFFFFF; box-shadow: inset 0 0 0 2px #000000; }
+  .sw.l1 { background: #55AA00; border-color: #55AA00; }
+  .sw.l2 { background: #AAAA00; border-color: #AAAA00; }
+  .sw.l3 { background: #FFAA00; border-color: #FFAA00; }
+  .sw.l4 { background: #FF5500; border-color: #FF5500; }
+  .sw.l5 { background: #AA0000; border-color: #AA0000; }
+  .sw.l6 { background: #550000; border-color: #550000; }
+  .sw.l7 { background: #000000; border-color: #555555; }
+  .sw.mine { background: #55AA00; border-color: #FFFFFF; box-shadow: inset 0 0 0 2px #000000; }
 
   /* DIR-listák: szabad napok és játékosok */
   .pair { display: flex; flex-wrap: wrap; gap: 30px 40px; }
@@ -1050,7 +1066,10 @@
           <span><i class="sw l1"></i>1</span>
           <span><i class="sw l2"></i>2</span>
           <span><i class="sw l3"></i>3</span>
-          <span><i class="sw l4"></i>4+</span>
+          <span><i class="sw l4"></i>4</span>
+          <span><i class="sw l5"></i>5</span>
+          <span><i class="sw l6"></i>6</span>
+          <span><i class="sw l7"></i>7+</span>
         </span>
         <span><i class="sw mine"></i> a te jelölésed</span>
         <span><i class="dot" style="--h: 190"></i> 1 LED = 1 játékos, aki nem ér rá</span>
@@ -1383,8 +1402,9 @@ function render() {
     button.classList.toggle('mine', mine);
     button.classList.toggle('free', total > 0 && who.length === 0 && !day.past && !day.off);
     button.classList.toggle('dim', Boolean(focusKey) && !who.includes(focusKey));
-    const level = Math.min(who.length, 4);
-    for (let i = 1; i <= 4; i++) button.classList.toggle(`l${i}`, level === i);
+    // A színskála 7 hiányzónál ér a feketéhez; efölött már nem változik.
+    const level = Math.min(who.length, 7);
+    for (let i = 1; i <= 7; i++) button.classList.toggle(`l${i}`, level === i);
     button.setAttribute('aria-pressed', String(mine));
 
     dots.replaceChildren(...who.slice(0, MAX_DOTS).map(makeDot));
