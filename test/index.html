@@ -86,6 +86,14 @@
   .step h2 { margin: 0; font: 700 24px/1.2 var(--mono); letter-spacing: -0.01em; }
   .step h2 .count { color: var(--muted); font-weight: 400; font-size: 16px; }
   .step-head .btn { margin-left: auto; padding: 6px 10px; font-size: 13px; }
+  .step-head .btn + .btn { margin-left: 0; }
+  /* „Nekem mindegyik jó!” – ha be van kapcsolva, zölden világít és pipát kap */
+  #all-good[aria-pressed="true"] {
+    color: var(--good);
+    border-color: var(--good);
+    box-shadow: 0 0 12px color-mix(in srgb, var(--good) 35%, transparent);
+  }
+  #all-good[aria-pressed="true"]::before { content: "✓ "; }
   .step-head .hint { flex-basis: 100%; margin: 2px 0 0; }
   .pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 16px; }
   @media (min-width: 780px) { .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -805,8 +813,13 @@
     background: var(--ink);
   }
   .step h2::before { content: counter(step) ". "; }
-  .step-head .hint { order: 1; flex: 1 1 300px; }
-  #clear { order: 2; }
+  /* A címsor alatt előbb a gombok jönnek, alattuk teljes szélességben az útmutató */
+  #all-good, #clear { order: 1; }
+  .step-head .hint { order: 2; flex: 1 1 100%; }
+  /* „Nekem mindegyik jó!” – jelölőnégyzetként: [ ] illetve [X], bekapcsolva zöld */
+  #all-good::before { content: "[ ] "; }
+  #all-good[aria-pressed="true"] { background: var(--good); border-color: var(--good); }
+  #all-good[aria-pressed="true"]::before { content: "[X] "; }
   @media (max-width: 520px) { .step h2 { font-size: 34px; } }
   .card { display: flex; flex-direction: column; gap: 10px; }
   .archive-note { color: var(--warn); }
@@ -1107,7 +1120,8 @@
     <div class="step-head">
       <span class="step-no" aria-hidden="true"></span>
       <h2 id="naptar-title">Mikor nem érsz rá?</h2>
-      <button id="clear" class="btn" type="button" hidden>Jelöléseim törlése</button>
+      <button id="all-good" class="btn add" type="button" aria-pressed="false">Nekem mindegyik jó!</button>
+      <button id="clear" class="btn" type="button" hidden>Kilépek a naptárból</button>
       <p id="hint" class="hint"></p>
     </div>
     <p id="archive-note" class="archive-note" hidden></p>
@@ -1565,11 +1579,18 @@ function render() {
     return option;
   }));
   $('clear').hidden = !(!CALENDAR_ARCHIVED && me && people[me]);
+  // „Nekem mindegyik jó!” – bekapcsolva látszik, ha a játékos fent van a listán, de egy napot sem jelölt.
+  const allGoodOn = Boolean(me && people[me]) && !DAYS.some((day) => isBlocked(me, day.key));
+  $('all-good').hidden = CALENDAR_ARCHIVED;
+  $('all-good').setAttribute('aria-pressed', String(allGoodOn));
+  $('all-good').title = allGoodOn
+    ? 'Jelezted, hogy neked minden nap jó'
+    : 'Egy kattintással jelzed, hogy neked minden nap megfelel – így te is beleszámítasz a százalékokba';
   $('player').classList.toggle('need', !me);
   $('name-note').hidden = Boolean(me);
   $('hint').textContent = me
-    ? 'Kattints azokra a péntek–szombat–vasárnapi napokra, amikor fixen nem érsz rá – egérrel húzva többet is kijelölhetsz, újabb kattintás visszavonja.'
-    : 'Írd be fent a neved, aztán kattints azokra a péntek–szombat–vasárnapi napokra, amikor fixen nem érsz rá.';
+    ? 'Kattints azokra a péntek–szombat–vasárnapi napokra, amikor fixen nem érsz rá – egérrel húzva többet is kijelölhetsz, újabb kattintás visszavonja. Ha minden nap megfelel, nyomd meg a „Nekem mindegyik jó!” gombot.'
+    : 'Írd be fent a neved, aztán kattints azokra a péntek–szombat–vasárnapi napokra, amikor fixen nem érsz rá – vagy jelezd, hogy neked mindegyik jó.';
   $('games-hint').textContent = me
     ? 'Szavazz a ▲ gombbal – akárhány játékra szavazhatsz, újabb kattintás visszavonja.'
     : 'Írd be fent a neved, aztán szavazz a ▲ gombbal, vagy javasolj új játékot.';
@@ -1848,7 +1869,18 @@ nameInput.addEventListener('input', () => {
 
 $('clear').addEventListener('click', () => {
   const me = keyOf(myName);
-  if (me && people[me] && confirm(`Törlöd ${nameOf(me)} összes jelölését?`)) store.removePerson(me);
+  if (me && people[me] && confirm(`Kiveszed ${nameOf(me)} nevét a naptárból? A jelölései is törlődnek, és nem számít bele a százalékokba.`)) store.removePerson(me);
+});
+
+// „Nekem mindegyik jó!”: felveszi a játékost jelölt nap nélkül. Ha voltak jelölései, rákérdez, mert azok törlődnek.
+$('all-good').addEventListener('click', () => {
+  const me = keyOf(myName);
+  if (!me) return askForName();
+  if (!store || CALENDAR_ARCHIVED) return;
+  const marked = DAYS.filter((day) => isBlocked(me, day.key)).length;
+  if (people[me] && !marked) return; // már be van kapcsolva
+  if (marked && !confirm(`Törlöd a bejelölt napjaidat (${marked} nap), és jelzed, hogy neked minden nap jó?`)) return;
+  store.setAllGood(me, myDisplayName());
 });
 
 $('people').addEventListener('click', (event) => {
@@ -1998,6 +2030,12 @@ function makeLocalStore() {
       save();
     },
     removePerson(key) { delete data[key]; save(); },
+    setAllGood(key, name) {
+      const person = data[key] || (data[key] = { joined: Date.now() });
+      person.name = name;
+      person.days = {};
+      save();
+    },
     sendMessage(key, name, text) {
       chatData[`${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`] = { key, name, text, at: Date.now() };
       saveChat();
@@ -2065,6 +2103,12 @@ async function makeFirebaseStore(config) {
     },
     removePerson(key) {
       fb.remove(fb.ref(db, `${DB_ROOT}/${key}`)).catch(fail);
+    },
+    setAllGood(key, name) {
+      // A név megmarad (vagy most jön létre), a jelölt napok törlődnek.
+      const changes = { name, days: null };
+      if (!people[key]) changes.joined = Date.now();
+      fb.update(fb.ref(db, `${DB_ROOT}/${key}`), changes).catch(fail);
     },
     sendMessage(key, name, text) {
       // A szerver órája ad időbélyeget, így a sorrend nem függ a gépek óráitól.
