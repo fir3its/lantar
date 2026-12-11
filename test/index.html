@@ -339,6 +339,38 @@
   }
   .more { font-size: 10px; color: var(--muted); }
 
+  /* A 3 legjobb nap: a rövidebb hónap (február) alatti üres sorban, három kártya egymás mellett.
+     Mindegyiken a nap és az, hogy a játékosok hány százaléka ér rá. */
+  /* A felirat a kártyák fölötti keskeny sávban ül, hogy az egész elférjen egyetlen naptársor helyén */
+  .top-days { position: relative; margin-top: 18px; }
+  .top-days h4 { position: absolute; left: 0; top: -15px; margin: 0; font: 600 10px/1.2 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--warn); }
+  .top-days h4::before { content: "★ "; }
+  .top-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin: 0; padding: 0; list-style: none; }
+  .top-day {
+    min-width: 0;
+    padding: 6px 8px;
+    font-family: var(--mono);
+    background: var(--cell);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    box-shadow: 0 3px 0 #04060a;
+  }
+  .top-when { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .top-rank { color: var(--warn); font-weight: 700; }
+  .top-wd { color: var(--muted); }
+  .top-score { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; overflow: hidden; }
+  .top-pct { font: 700 20px/1.15 var(--mono); color: var(--warn); }
+  .top-day.full .top-pct { color: var(--good); text-shadow: 0 0 10px color-mix(in srgb, var(--good) 50%, transparent); }
+  .top-sub { font: 11px system-ui, sans-serif; color: var(--muted); }
+  .top-empty { grid-column: 1 / -1; font: 13px system-ui, sans-serif; color: var(--muted); }
+  @container (max-width: 400px) {
+    .top-day { padding: 5px 5px; }
+    .top-when { font-size: 11px; }
+    .top-wd, .top-word { display: none; }
+    .top-pct { font-size: 17px; }
+    .top-score { gap: 4px; }
+  }
+
   /* Jelmagyarázat: egy skála (hánynak nem jó), mellette a két jelölés */
   .legend {
     display: flex;
@@ -842,6 +874,27 @@
   .dot { flex: none; width: 9px; height: 9px; background: var(--c, #55FFFF); outline: 1px solid #000000; }
   .more { font-size: 18px; }
 
+  /* A 3 legjobb nap: a rövidebb hónap (február) alatti üres sorban, három keretes mező */
+  .top-days { position: relative; margin-top: 20px; }
+  .top-days h4 { position: absolute; left: 0; top: -19px; margin: 0; font-size: 18px; line-height: 1; text-transform: uppercase; color: var(--warn); }
+  .top-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin: 0; padding: 0; list-style: none; }
+  .top-day { min-width: 0; padding: 0 6px 2px; line-height: 1.05; border: 2px solid var(--ink); }
+  .top-when { font-size: 20px; color: var(--hi); white-space: nowrap; overflow: hidden; }
+  .top-rank { color: var(--warn); }
+  .top-wd { color: var(--ink); }
+  .top-score { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; overflow: hidden; }
+  .top-pct { font-size: 24px; color: var(--warn); }
+  .top-day.full .top-pct { color: var(--good); }
+  .top-sub { font-size: 20px; }
+  .top-empty { grid-column: 1 / -1; }
+  @container (max-width: 460px) {
+    .top-day { padding: 0 3px 2px; }
+    .top-when, .top-sub { font-size: 16px; }
+    .top-wd, .top-word { display: none; }
+    .top-pct { font-size: 22px; }
+    .top-score { gap: 4px; }
+  }
+
   .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; }
   .legend span { display: inline-flex; align-items: center; gap: 6px; }
   .legend .scale { gap: 10px; }
@@ -1312,6 +1365,7 @@ function buildCalendar() {
     $('naptar-title').textContent = 'Időpontegyeztetés – lezárva';
     $('jatekok').after($('naptar'));
   }
+  let topHost = null; // a hónap, amelyik alá a „3 legjobb nap” kerül
   for (const { y, m } of MONTHS) {
     const month = el('div', 'month');
     month.append(el('h3', '', `${y}. ${MONTH_NAMES[m]}`));
@@ -1341,7 +1395,14 @@ function buildCalendar() {
     }
     month.append(grid);
     $('months').append(month);
+    // A legjobb napok listája abba a hónapba kerül, amelyiknek a legkevesebb sora van
+    // (2027-ben február: ott egy teljes sornyi hely marad üresen január mellett).
+    const rows = Math.ceil((days[0].wd + days.length) / 7);
+    if (!topHost || rows <= topHost.rows) topHost = { month, rows };
   }
+  const topBox = el('div', 'top-days');
+  topBox.id = 'top-days';
+  topHost.month.append(topBox);
 }
 
 // ---------- megjelenítés ----------
@@ -1411,13 +1472,41 @@ function render() {
     if (who.length > MAX_DOTS) dots.append(el('span', 'more', `+${who.length - MAX_DOTS}`));
 
     const label = `${MONTH_NAMES[day.m]} ${day.d}., ${WEEKDAYS_LONG[day.wd]}` + (TAGS[day.key] ? ` (${TAGS[day.key]})` : '');
-    const detail = day.off ? 'hétköznap, nem választható' : day.past ? 'már elmúlt' : who.length ? `nem jó: ${who.map(nameOf).join(', ')}` : (total ? 'mindenkinek jó' : 'még nincs jelölés');
+    const detail = day.off ? 'hétköznap, nem választható' : day.past ? 'már elmúlt' : who.length ? `${Math.round(100 * (total - who.length) / total)}% ráér, nem jó: ${who.map(nameOf).join(', ')}` : (total ? '100% ráér, mindenkinek jó' : 'még nincs jelölés');
     button.title = `${label} – ${detail}`;
     button.setAttribute('aria-label', `${label}, ${detail}`);
   }
 
   // Mindenkinek jó napok
   const upcoming = DAYS.filter((day) => !day.past && !day.off);
+
+  // A 3 legjobb nap: ahol a játékosok legnagyobb része ráér; azonos aránynál a korábbi nap van elöl.
+  const topBox = $('top-days');
+  const topList = el('ol', 'top-list');
+  if (!total) {
+    topList.append(el('li', 'top-empty', 'Amint valaki jelöl, itt látszik majd a három legjobb nap.'));
+  } else if (!upcoming.length) {
+    topList.append(el('li', 'top-empty', 'Nincs több választható nap.'));
+  } else {
+    const ranked = [...upcoming]
+      .sort((a, b) => (blockedOn.get(a.key).length - blockedOn.get(b.key).length) || (a.index - b.index))
+      .slice(0, 3);
+    ranked.forEach((day, i) => {
+      const absent = blockedOn.get(day.key);
+      const free = total - absent.length;
+      const item = el('li', absent.length ? 'top-day' : 'top-day full');
+      const when = el('div', 'top-when');
+      when.append(el('span', 'top-rank', `${i + 1}. `), `${MONTH_SHORT[day.m]} ${day.d}.`, el('span', 'top-wd', ` (${WEEKDAYS[day.wd].toLowerCase()})`));
+      const sub = el('span', 'top-sub', `${free}/${total}`);
+      sub.append(el('span', 'top-word', ' ráér'));
+      const score = el('div', 'top-score');
+      score.append(el('span', 'top-pct', `${Math.round(100 * free / total)}%`), sub);
+      item.append(when, score);
+      item.title = `${MONTH_NAMES[day.m]} ${day.d}., ${WEEKDAYS_LONG[day.wd]} – ` + (absent.length ? `nem jó: ${absent.map(nameOf).join(', ')}` : 'mindenkinek jó');
+      topList.append(item);
+    });
+  }
+  topBox.replaceChildren(el('h4', '', 'A 3 legjobb nap'), topList);
   const freeBox = $('free');
   freeBox.replaceChildren();
   $('free-title').textContent = 'Mindenkinek jó napok';
