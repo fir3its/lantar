@@ -94,6 +94,13 @@
     box-shadow: 0 0 12px color-mix(in srgb, var(--good) 35%, transparent);
   }
   #all-good[aria-pressed="true"]::before { content: "✓ "; }
+  /* „Nekem egyik sem jó!” – bekapcsolva piros, ✕ jellel */
+  #none-good[aria-pressed="true"] {
+    color: var(--bad);
+    border-color: var(--bad);
+    box-shadow: 0 0 12px color-mix(in srgb, var(--bad) 35%, transparent);
+  }
+  #none-good[aria-pressed="true"]::before { content: "✕ "; }
   .step-head .hint { flex-basis: 100%; margin: 2px 0 0; }
   .pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 16px; }
   @media (min-width: 780px) { .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -448,6 +455,23 @@
   .person .name { font: 600 15px var(--mono); white-space: nowrap; }
   .person .me { color: var(--muted); font-weight: 400; }
   .person .when { color: var(--muted); font-size: 14px; }
+  /* Akiknek egyik nap sem jó: külön lista a játékosok alatt (ők nem számítanak bele a naptárba) */
+  .people-out { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); }
+  .people-out:first-child { margin-top: 0; padding-top: 0; border-top: none; }
+  .people-out h4 { margin: 0 0 8px; font: 600 12px/1.3 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--bad); }
+  .out-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+  .out-list li {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 10px;
+    font: 600 14px var(--mono);
+    background: color-mix(in srgb, var(--bad) 8%, var(--card));
+    border: 1px solid color-mix(in srgb, var(--bad) 40%, var(--line));
+    border-radius: 4px;
+  }
+  .out-list .me { color: var(--muted); font-weight: 400; }
+  .out-note { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
 
 
   /* Játékszavazás – a szavazógomb is billentyű, a leadott szavazat „lenyomva” marad */
@@ -795,9 +819,8 @@
     cursor: pointer;
   }
   .btn:hover { background: var(--hi); border-color: var(--hi); }
-  #clear, .btn.del { color: var(--ink); background: none; }
-  #clear::before { content: "[DEL] "; }
-  #clear:hover, .btn.del:hover { color: #000000; background: var(--bad); border-color: var(--bad); }
+  #none-good, .btn.del { color: var(--ink); background: none; }
+  #none-good:hover, .btn.del:hover { color: #000000; background: var(--bad); border-color: var(--bad); }
   .btn.del { min-width: 44px; padding: 0 8px; }
 
   /* Szakaszok: parancs, inverz címsor, REM-útmutató */
@@ -814,12 +837,16 @@
   }
   .step h2::before { content: counter(step) ". "; }
   /* A címsor alatt előbb a gombok jönnek, alattuk teljes szélességben az útmutató */
-  #all-good, #clear { order: 1; }
+  #all-good, #none-good { order: 1; }
   .step-head .hint { order: 2; flex: 1 1 100%; }
   /* „Nekem mindegyik jó!” – jelölőnégyzetként: [ ] illetve [X], bekapcsolva zöld */
   #all-good::before { content: "[ ] "; }
   #all-good[aria-pressed="true"] { background: var(--good); border-color: var(--good); }
   #all-good[aria-pressed="true"]::before { content: "[X] "; }
+  /* „Nekem egyik sem jó!” – ugyanígy jelölőnégyzet, bekapcsolva piros */
+  #none-good::before { content: "[ ] "; }
+  #none-good[aria-pressed="true"] { color: #000000; background: var(--bad); border-color: var(--bad); }
+  #none-good[aria-pressed="true"]::before { content: "[X] "; }
   @media (max-width: 520px) { .step h2 { font-size: 34px; } }
   .card { display: flex; flex-direction: column; gap: 10px; }
   .archive-note { color: var(--warn); }
@@ -951,6 +978,14 @@
   .person .dot { align-self: center; }
   .person .name { flex: none; min-width: 104px; color: var(--hi); white-space: nowrap; }
   .person .when { min-width: 0; }
+  /* Akiknek egyik nap sem jó: külön lista a játékosok alatt (ők nem számítanak bele a naptárba) */
+  .people-out { margin-top: 10px; }
+  .people-out:first-child { margin-top: 0; }
+  .people-out h4 { margin: 0; padding-left: 1ch; font: inherit; color: var(--bad); }
+  .out-list { display: flex; flex-wrap: wrap; gap: 0 20px; margin: 0; padding: 0 4px; list-style: none; color: var(--hi); }
+  .out-list li { display: inline-flex; align-items: center; gap: 10px; }
+  .out-list .me { color: var(--ink); }
+  .out-note { padding-left: 4px; font-size: 20px; color: var(--dim); }
   .person:hover { color: var(--hi); background: #555555; }
   /* Kiemelt játékos: inverz sor */
   .person[aria-pressed="true"], .person[aria-pressed="true"] .name { color: #000000; background: var(--ink); }
@@ -1121,7 +1156,7 @@
       <span class="step-no" aria-hidden="true"></span>
       <h2 id="naptar-title">Mikor nem érsz rá?</h2>
       <button id="all-good" class="btn add" type="button" aria-pressed="false">Nekem mindegyik jó!</button>
-      <button id="clear" class="btn" type="button" hidden>Kilépek a naptárból</button>
+      <button id="none-good" class="btn" type="button" aria-pressed="false">Nekem egyik sem jó!</button>
       <p id="hint" class="hint"></p>
     </div>
     <p id="archive-note" class="archive-note" hidden></p>
@@ -1300,8 +1335,10 @@ const myDisplayName = () => {
   return nameOf(me) === me ? myName.trim() : nameOf(me);
 };
 // Nem választható napra eső (pl. korábbról maradt) jelölés nem számít.
-const isBlocked = (key, date) => Boolean(people[key] && people[key].days && people[key].days[date])
+const isBlocked = (key, date) => Boolean(people[key] && !people[key].none && people[key].days && people[key].days[date])
   && !(DAY_BY_KEY.get(date) || {}).off;
+// „Nekem egyik sem jó”: aki ezt jelezte, név szerint látszik, de a naptárba (színek, százalékok) nem számít bele.
+const isOut = (key) => Boolean(people[key] && people[key].none);
 const votersOf = (game) => Object.keys((game && game.votes) || {});
 const hasVoted = (gameKey, key) => Boolean(games[gameKey] && games[gameKey].votes && games[gameKey].votes[key]);
 function collectVoterNames() {
@@ -1460,10 +1497,12 @@ function formatRange([a, b], withWeekday) {
 }
 
 function render() {
-  const keys = sortedKeys();
+  const allKeys = sortedKeys();
+  const outKeys = allKeys.filter(isOut);               // akiknek egyik nap sem jó
+  const keys = allKeys.filter((key) => !isOut(key));   // akik beleszámítanak a naptárba
   const total = keys.length;
   const me = keyOf(myName);
-  if (focusKey && !people[focusKey]) focusKey = null;
+  if (focusKey && (!people[focusKey] || isOut(focusKey))) focusKey = null;
   collectVoterNames();
   assignHues();
 
@@ -1550,9 +1589,10 @@ function render() {
   // Résztvevők
   const peopleBox = $('people');
   peopleBox.replaceChildren();
-  if (!total) {
+  if (!total && !outKeys.length) {
     peopleBox.append(el('p', 'empty', 'Még nincs játékos. Itt jelenik meg, hogy ki mikor nem ér rá.'));
-  } else {
+  }
+  if (total) {
     const list = el('ul', 'people');
     for (const key of keys) {
       const row = el('button', 'person');
@@ -1571,26 +1611,44 @@ function render() {
     }
     peopleBox.append(list);
   }
+  if (outKeys.length) {
+    const out = el('div', 'people-out');
+    const names = el('ul', 'out-list');
+    for (const key of outKeys) {
+      const item = el('li');
+      item.append(makeDot(key), nameOf(key));
+      if (key === me) item.append(el('span', 'me', ' (te)'));
+      names.append(item);
+    }
+    out.append(el('h4', '', 'Egyik nap sem jó'), names, el('p', 'out-note', 'Ők nem számítanak bele a naptár színeibe és a százalékokba.'));
+    peopleBox.append(out);
+  }
 
   // Névmező környéke
-  $('names').replaceChildren(...keys.map((key) => {
+  $('names').replaceChildren(...allKeys.map((key) => {
     const option = el('option');
     option.value = nameOf(key);
     return option;
   }));
-  $('clear').hidden = !(!CALENDAR_ARCHIVED && me && people[me]);
   // „Nekem mindegyik jó!” – bekapcsolva látszik, ha a játékos fent van a listán, de egy napot sem jelölt.
-  const allGoodOn = Boolean(me && people[me]) && !DAYS.some((day) => isBlocked(me, day.key));
+  // „Nekem egyik sem jó!” – bekapcsolva a játékos külön listára kerül, és nem számít bele a naptárba.
+  const noneGoodOn = Boolean(me) && isOut(me);
+  const allGoodOn = Boolean(me && people[me]) && !noneGoodOn && !DAYS.some((day) => isBlocked(me, day.key));
   $('all-good').hidden = CALENDAR_ARCHIVED;
   $('all-good').setAttribute('aria-pressed', String(allGoodOn));
   $('all-good').title = allGoodOn
-    ? 'Jelezted, hogy neked minden nap jó'
+    ? 'Jelezted, hogy neked minden nap jó – újabb kattintás visszavonja'
     : 'Egy kattintással jelzed, hogy neked minden nap megfelel – így te is beleszámítasz a százalékokba';
+  $('none-good').hidden = CALENDAR_ARCHIVED;
+  $('none-good').setAttribute('aria-pressed', String(noneGoodOn));
+  $('none-good').title = noneGoodOn
+    ? 'Jelezted, hogy neked egyik nap sem jó – újabb kattintás visszavonja'
+    : 'Jelzed, hogy neked egyik nap sem jó: a neved külön listára kerül, a naptárba nem számítasz bele';
   $('player').classList.toggle('need', !me);
   $('name-note').hidden = Boolean(me);
   $('hint').textContent = me
-    ? 'Kattints azokra a péntek–szombat–vasárnapi napokra, amikor fixen nem érsz rá – egérrel húzva többet is kijelölhetsz, újabb kattintás visszavonja. Ha minden nap megfelel, nyomd meg a „Nekem mindegyik jó!” gombot.'
-    : 'Írd be fent a neved, aztán kattints azokra a péntek–szombat–vasárnapi napokra, amikor fixen nem érsz rá – vagy jelezd, hogy neked mindegyik jó.';
+    ? 'Kattints azokra a péntek–szombat–vasárnapi napokra, amikor fixen nem érsz rá – egérrel húzva többet is kijelölhetsz, újabb kattintás visszavonja. Ha minden nap megfelel, vagy egyik sem, jelezd a két gombbal.'
+    : 'Írd be fent a neved, aztán kattints azokra a péntek–szombat–vasárnapi napokra, amikor fixen nem érsz rá – vagy jelezd gombbal, ha mindegyik jó, illetve egyik sem.';
   $('games-hint').textContent = me
     ? 'Szavazz a ▲ gombbal – akárhány játékra szavazhatsz, újabb kattintás visszavonja.'
     : 'Írd be fent a neved, aztán szavazz a ▲ gombbal, vagy javasolj új játékot.';
@@ -1867,21 +1925,22 @@ nameInput.addEventListener('input', () => {
   render();
 });
 
-$('clear').addEventListener('click', () => {
-  const me = keyOf(myName);
-  if (me && people[me] && confirm(`Kiveszed ${nameOf(me)} nevét a naptárból? A jelölései is törlődnek, és nem számít bele a százalékokba.`)) store.removePerson(me);
-});
-
-// „Nekem mindegyik jó!”: felveszi a játékost jelölt nap nélkül. Ha voltak jelölései, rákérdez, mert azok törlődnek.
-$('all-good').addEventListener('click', () => {
+// A két gomb kapcsolóként működik: bekapcsolva újabb kattintás visszavonja (a név lekerül a listáról).
+// Ha a játékosnak voltak bejelölt napjai, a gomb rákérdez, mert azok törlődnek.
+function quickAnswer(kind) {
   const me = keyOf(myName);
   if (!me) return askForName();
   if (!store || CALENDAR_ARCHIVED) return;
   const marked = DAYS.filter((day) => isBlocked(me, day.key)).length;
-  if (people[me] && !marked) return; // már be van kapcsolva
-  if (marked && !confirm(`Törlöd a bejelölt napjaidat (${marked} nap), és jelzed, hogy neked minden nap jó?`)) return;
-  store.setAllGood(me, myDisplayName());
-});
+  const isOn = kind === 'none' ? isOut(me) : Boolean(people[me]) && !isOut(me) && !marked;
+  if (isOn) return store.removePerson(me);
+  const what = kind === 'none' ? 'egyik nap sem jó' : 'minden nap jó';
+  if (marked && !confirm(`Törlöd a bejelölt napjaidat (${marked} nap), és jelzed, hogy neked ${what}?`)) return;
+  if (kind === 'none') store.setNone(me, myDisplayName());
+  else store.setAllGood(me, myDisplayName());
+}
+$('all-good').addEventListener('click', () => quickAnswer('all'));
+$('none-good').addEventListener('click', () => quickAnswer('none'));
 
 $('people').addEventListener('click', (event) => {
   const row = event.target.closest('.person');
@@ -2026,6 +2085,7 @@ function makeLocalStore() {
       const person = data[key] || (data[key] = { joined: Date.now() });
       person.name = name;
       person.days = person.days || {};
+      delete person.none; // aki napot jelöl, az már nem „egyik sem jó”
       if (on) person.days[date] = true; else delete person.days[date];
       save();
     },
@@ -2034,6 +2094,14 @@ function makeLocalStore() {
       const person = data[key] || (data[key] = { joined: Date.now() });
       person.name = name;
       person.days = {};
+      delete person.none;
+      save();
+    },
+    setNone(key, name) {
+      const person = data[key] || (data[key] = { joined: Date.now() });
+      person.name = name;
+      person.days = {};
+      person.none = true;
       save();
     },
     sendMessage(key, name, text) {
@@ -2097,7 +2165,7 @@ async function makeFirebaseStore(config) {
       fb.remove(fb.ref(db, `${GAMES_ROOT}/${key}`)).catch(failGame);
     },
     setDay(key, name, date, on) {
-      const changes = { name, [`days/${date}`]: on ? true : null };
+      const changes = { name, none: null, [`days/${date}`]: on ? true : null }; // aki napot jelöl, az már nem „egyik sem jó”
       if (!people[key]) changes.joined = Date.now();
       fb.update(fb.ref(db, `${DB_ROOT}/${key}`), changes).catch(fail);
     },
@@ -2106,7 +2174,13 @@ async function makeFirebaseStore(config) {
     },
     setAllGood(key, name) {
       // A név megmarad (vagy most jön létre), a jelölt napok törlődnek.
-      const changes = { name, days: null };
+      const changes = { name, days: null, none: null };
+      if (!people[key]) changes.joined = Date.now();
+      fb.update(fb.ref(db, `${DB_ROOT}/${key}`), changes).catch(fail);
+    },
+    setNone(key, name) {
+      // „Egyik nap sem jó”: a jelölt napok törlődnek, a név egy jelzővel marad meg.
+      const changes = { name, days: null, none: true };
       if (!people[key]) changes.joined = Date.now();
       fb.update(fb.ref(db, `${DB_ROOT}/${key}`), changes).catch(fail);
     },
